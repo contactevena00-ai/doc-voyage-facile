@@ -4,16 +4,29 @@ import { useStore } from "@/hooks/use-store";
 import { useAuth } from "@/hooks/use-auth";
 import {
   FileText, Users, FolderOpen, TrendingUp, ArrowRight,
-  UserPlus, FilePlus2, Settings as SettingsIcon, CheckCircle2, Sparkles, Receipt, ShieldCheck, Plane, FileSignature
+  UserPlus, FilePlus2, Settings as SettingsIcon, CheckCircle2, Sparkles, Receipt, ShieldCheck, Plane, FileSignature,
+  Lock, Zap, Calendar, Award
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
+import { useEffect, useState } from "react";
 
 export default function Dashboard() {
   const { clients, dossiers, documents, settings } = useStore();
   const { user } = useAuth();
+
+  // Salutation contextuelle selon l'heure
+  const hour = new Date().getHours();
+  const greeting = hour < 6 ? "Bonne nuit" : hour < 12 ? "Bonjour" : hour < 18 ? "Bon après-midi" : "Bonsoir";
+  const firstName = user?.name?.split(" ")[0] ?? "";
+  const today = format(new Date(), "EEEE d MMMM yyyy", { locale: fr });
+  const todayCap = today.charAt(0).toUpperCase() + today.slice(1);
+
+  // Petite animation d'entrée
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
 
   const stats = [
     { label: "Dossiers créés", value: dossiers.length, icon: FolderOpen, color: "text-primary", bg: "bg-primary-soft" },
@@ -38,19 +51,71 @@ export default function Dashboard() {
     { to: "/nouveau-dossier", label: "Réservation", icon: Plane, color: "from-fuchsia-500 to-pink-600" },
   ];
 
+  // Prochaine action recommandée
+  const nextAction = !stepAgency
+    ? { label: "Configurer votre agence", desc: "Ajoutez votre logo et vos coordonnées pour personnaliser vos PDF", to: "/parametres", icon: SettingsIcon }
+    : !stepClient
+    ? { label: "Ajouter votre premier client", desc: "Enregistrez les informations pour générer plus vite", to: "/clients", icon: UserPlus }
+    : !stepDocument
+    ? { label: "Créer votre premier document", desc: "Générez un devis ou une facture en moins d'une minute", to: "/nouveau-dossier", icon: FilePlus2 }
+    : { label: "Créer un nouveau dossier", desc: "Tout est prêt ! Lancez votre prochaine génération.", to: "/nouveau-dossier", icon: FilePlus2 };
+
   return (
-    <div>
-      <PageHeader
-        title={`Bonjour ${user?.name?.split(" ")[0] ?? ""} 👋`}
-        description="Voici un aperçu de votre activité et vos raccourcis du jour."
-        actions={
-          <Button asChild className="gradient-primary shadow-glow">
-            <Link to="/nouveau-dossier">
-              <FilePlus2 className="mr-2 h-4 w-4" /> Nouveau dossier
-            </Link>
-          </Button>
-        }
-      />
+    <div className={`transition-all duration-500 ${mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2"}`}>
+      {/* Bannière de bienvenue */}
+      <Card className="relative overflow-hidden p-6 md:p-8 mb-6 border-0 shadow-glow gradient-primary text-primary-foreground">
+        {/* Décoration */}
+        <div className="absolute -top-16 -right-16 h-64 w-64 rounded-full bg-white/10 blur-3xl" />
+        <div className="absolute -bottom-20 -left-10 h-56 w-56 rounded-full bg-white/5 blur-3xl" />
+
+        <div className="relative grid md:grid-cols-[1fr_auto] gap-6 items-center">
+          <div>
+            <div className="flex items-center gap-2 text-xs font-medium opacity-90 mb-2">
+              <Calendar className="h-3.5 w-3.5" />
+              <span>{todayCap}</span>
+            </div>
+            <h1 className="font-display font-bold text-3xl md:text-4xl mb-2 leading-tight">
+              {greeting}, {firstName} 👋
+            </h1>
+            <p className="text-base md:text-lg opacity-95 mb-5 max-w-xl">
+              {onboardingDone
+                ? "Tout est en ordre. Votre espace est prêt pour gagner du temps aujourd'hui."
+                : "Bienvenue sur Doc Pilot. Suivez les étapes ci-dessous, vous serez opérationnel en 2 minutes."}
+            </p>
+
+            {/* Badges de confiance */}
+            <div className="flex flex-wrap gap-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 backdrop-blur-sm text-xs font-medium">
+                <Lock className="h-3 w-3" /> Données protégées
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 backdrop-blur-sm text-xs font-medium">
+                <Zap className="h-3 w-3" /> Génération instantanée
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 backdrop-blur-sm text-xs font-medium">
+                <Award className="h-3 w-3" /> PDF professionnels
+              </span>
+            </div>
+          </div>
+
+          {/* CTA prochaine action */}
+          <Link
+            to={nextAction.to}
+            className="group block bg-white/15 hover:bg-white/25 backdrop-blur-sm border border-white/20 rounded-2xl p-5 transition-all min-w-[260px]"
+          >
+            <div className="flex items-center gap-3 mb-2">
+              <div className="h-10 w-10 rounded-xl bg-white/20 flex items-center justify-center">
+                <nextAction.icon className="h-5 w-5" />
+              </div>
+              <div className="text-xs font-semibold uppercase tracking-wide opacity-80">Prochaine étape</div>
+            </div>
+            <div className="font-semibold text-base mb-1">{nextAction.label}</div>
+            <div className="text-xs opacity-85 mb-3">{nextAction.desc}</div>
+            <div className="inline-flex items-center text-sm font-semibold">
+              C'est parti <ArrowRight className="ml-1 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+            </div>
+          </Link>
+        </div>
+      </Card>
 
       {/* Onboarding */}
       {!onboardingDone && (
