@@ -18,9 +18,16 @@ export default function Login() {
     if (isAuthenticated) navigate("/", { replace: true });
   }, [isAuthenticated, navigate]);
 
+  const welcome = (displayName: string) => {
+    toast.success(`Ravi de vous revoir, ${displayName} !`, {
+      description: "Votre espace Doc Pilot est prêt. Bonne productivité 🚀",
+      duration: 4000,
+    });
+  };
+
   const loginDemo = () => {
     auth.login(DEMO_USERS[0]);
-    toast.success(`Bienvenue ${DEMO_USERS[0].name} 👋`);
+    welcome(DEMO_USERS[0].name);
     navigate("/", { replace: true });
   };
 
@@ -33,7 +40,7 @@ export default function Login() {
       role: "Utilisateur",
       email: `${trimmed.toLowerCase().replace(/\s+/g, ".")}@docpilot.app`,
     });
-    toast.success(`Bienvenue ${trimmed.toUpperCase()} 👋`);
+    welcome(trimmed.toUpperCase());
     navigate("/", { replace: true });
   };
 
