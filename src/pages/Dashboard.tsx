@@ -4,16 +4,29 @@ import { useStore } from "@/hooks/use-store";
 import { useAuth } from "@/hooks/use-auth";
 import {
   FileText, Users, FolderOpen, TrendingUp, ArrowRight,
-  UserPlus, FilePlus2, Settings as SettingsIcon, CheckCircle2, Sparkles, Receipt, ShieldCheck, Plane, FileSignature
+  UserPlus, FilePlus2, Settings as SettingsIcon, CheckCircle2, Sparkles, Receipt, ShieldCheck, Plane, FileSignature,
+  Lock, Zap, Calendar, Award
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
+import { useEffect, useState } from "react";
 
 export default function Dashboard() {
   const { clients, dossiers, documents, settings } = useStore();
   const { user } = useAuth();
+
+  // Salutation contextuelle selon l'heure
+  const hour = new Date().getHours();
+  const greeting = hour < 6 ? "Bonne nuit" : hour < 12 ? "Bonjour" : hour < 18 ? "Bon après-midi" : "Bonsoir";
+  const firstName = user?.name?.split(" ")[0] ?? "";
+  const today = format(new Date(), "EEEE d MMMM yyyy", { locale: fr });
+  const todayCap = today.charAt(0).toUpperCase() + today.slice(1);
+
+  // Petite animation d'entrée
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
 
   const stats = [
     { label: "Dossiers créés", value: dossiers.length, icon: FolderOpen, color: "text-primary", bg: "bg-primary-soft" },
